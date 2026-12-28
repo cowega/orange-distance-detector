@@ -1,0 +1,76 @@
+{
+  "confidence_threshold": 0.25,
+  "matching_iou_threshold": 0.5,
+  "matched": 69,
+  "width_mae_px": 6.871588758550222,
+  "height_mae_px": 11.47169731692107,
+  "images": [
+    {
+      "photo": "orange_04.jpg",
+      "matched": 0,
+      "missed": 4,
+      "false_positives": 0
+    },
+    {
+      "photo": "orange_11.jpg",
+      "matched": 1,
+      "missed": 0,
+      "false_positives": 0
+    },
+    {
+      "photo": "orange_17.jpg",
+      "matched": 1,
+      "missed": 0,
+      "false_positives": 1
+    },
+    {
+      "photo": "orange_25.jpg",
+      "matched": 1,
+      "missed": 0,
+      "false_positives": 1
+    },
+    {
+      "photo": "orange_30.jpg",
+      "matched": 2,
+      "missed": 0,
+      "false_positives": 1
+    },
+    {
+      "photo": "orange_35.jpg",
+      "matched": 1,
+      "missed": 0,
+      "false_positives": 0
+    },
+    {
+      "photo": "orange_40.jpg",
+      "matched": 4,
+      "missed": 3,
+      "false_positives": 1
+    },
+    {
+      "photo": "orange_55.jpg",
+      "matched": 3,
+      "missed": 20,
+      "false_positives": 3
+    },
+    {
+      "photo": "orange_62.jpg",
+      "matched": 32,
+      "missed": 33,
+      "false_positives": 10
+    },
+    {
+      "photo": "orange_66.jpg",
+      "matched": 12,
+      "missed": 130,
+      "false_positives": 2
+    },
+    {
+      "photo": "orange_70.jpg",
+      "matched": 12,
+      "missed": 40,
+      "false_positives": 0
+    }
+  ],
+  "mAP50": 0.4950773556583833
+}

@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Детектор апельсинов</title>
+<style>
+    :root {
+        color-scheme: light; font-family: "Segoe UI", system-ui, sans-serif;
+        color: #242621; background: #f3f2ec; accent-color: #ad3b19;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; border-top: 5px solid #ad3b19; min-height: 100vh; }
+    main { width: min(72rem, calc(100% - 3rem)); margin: clamp(2.5rem, 7vw, 6rem) auto; }
+    header { border-bottom: 1px solid #ccc9bd; padding-bottom: 1.65rem; margin-bottom: 1.6rem; }
+    h1 { margin: 0; font: 400 clamp(2.6rem, 6vw, 5.2rem)/1 Georgia, serif; letter-spacing: -.055em; }
+    header p { color: #56584e; margin: .9rem 0 0; }
+    h2 { margin: 0 0 .85rem; font-size: 1.05rem; font-weight: 650; }
+    form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(14rem, 19rem); gap: 1.25rem; align-items: start; }
+    .upload { min-width: 0; }
+    .drop { display: grid; justify-items: start; gap: .45rem; padding: 1.15rem; background: #fbfaf6; border: 1px dashed #9a9585; border-radius: .55rem; }
+    .drop.active { background: #f7e6db; border-color: #ad3b19; }
+    .drop p { margin: 0; color: #56584e; font-size: .9rem; }
+    button { font: inherit; font-weight: 650; border-radius: .35rem; padding: .6rem .8rem; cursor: pointer; border: 1px solid transparent; }
+    button:disabled { opacity: .53; cursor: default; }
+    button:focus-visible, input:focus-visible { outline: 2px solid #ad3b19; outline-offset: 3px; }
+    .choose { margin-top: .35rem; background: #f3f2ec; border-color: #ccc9bd; color: #242621; }
+    .choose:hover:not(:disabled), .remove:hover:not(:disabled) { background: #e9e5d9; }
+    .settings { background: #fbfaf6; border: 1px solid #dbd8cb; border-radius: .55rem; padding: 1.15rem; display: grid; gap: .85rem; }
+    .settings label { display: flex; justify-content: space-between; gap: .75rem; font-weight: 650; align-items: baseline; }
+    output { font: 650 1.25rem/1 "Segoe UI", sans-serif; font-variant-numeric: tabular-nums; color: #ad3b19; }
+    input[type=range] { width: 100%; margin: 0; }
+    .calibration { border-top: 1px solid #dbd8cb; padding-top: .75rem; }
+    .calibration summary { cursor: pointer; font-weight: 650; }
+    .calibration p { color: #56584e; font-size: .85rem; margin: .55rem 0; }
+    .calibration label { display: block; font-size: .85rem; margin-top: .65rem; }
+    .calibration input { width: 100%; padding: .45rem; margin-top: .25rem; border: 1px solid #aaa695; border-radius: .3rem; font: inherit; }
+    .details ol { padding-left: 1.3rem; margin: .6rem 0 0; font-size: .9rem; }
+    .submit { background: #ad3b19; color: white; margin-top: .25rem; }
+    .submit:hover:not(:disabled) { background: #8e2d12; }
+    #queue, #status { color: #56584e; font-size: .9rem; }
+    #queue { margin: 1rem 0 .55rem; }
+    #status { margin: 1.15rem 0; }
+    #status:empty { display: none; }
+    .previews { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.5rem), 1fr)); gap: .65rem; }
+    .preview { position: relative; overflow: hidden; min-width: 0; background: #fbfaf6; border: 1px solid #dbd8cb; border-radius: .45rem; }
+    .preview img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: #e9e5dc; }
+    .preview span { display: block; padding: .5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .8rem; }
+    .remove { position: absolute; top: .35rem; right: .35rem; display: grid; place-items: center; padding: 0; width: 2rem; height: 2rem; border-color: #d3ccbd; background: #fbfaf6; color: #242621; font-size: 1.2rem; line-height: 1; }
+    #result-section { margin-top: 1.75rem; padding-top: 1.2rem; border-top: 1px solid #ccc9bd; }
+    #results { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); gap: .9rem; }
+    article { overflow: hidden; background: #fbfaf6; border: 1px solid #dbd8cb; border-radius: .55rem; }
+    article img { display: block; width: 100%; height: auto; }
+    .open-image { display: block; width: 100%; padding: 0; border: 0; border-radius: 0; background: transparent; cursor: zoom-in; }
+    .open-image:focus-visible { outline-offset: -3px; }
+    .viewer { max-width: 96vw; max-height: 94vh; padding: 0; border: 0; border-radius: .55rem; background: #242621; color: white; }
+    .viewer::backdrop { background: rgb(0 0 0 / 80%); }
+    .viewer-bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .5rem .75rem; overflow-wrap: anywhere; }
+    .viewer-bar button { display: grid; place-items: center; flex: 0 0 2rem; width: 2rem; height: 2rem; padding: 0; font-size: 1.35rem; line-height: 1; background: #fbfaf6; color: #242621; }
+    .viewer img { display: block; max-width: 94vw; max-height: 82vh; object-fit: contain; margin: auto; }
+    .details { padding: .85rem; overflow-wrap: anywhere; }
+    .details h3, .details p { margin: 0; font-size: .95rem; }
+    .details p { margin-top: .35rem; color: #56584e; }
+    .details .error { color: #9c231c; }
+    @media (max-width: 42rem) {
+        main { width: calc(100% - 2rem); }
+        form { grid-template-columns: 1fr; gap: .8rem; }
+    }
+</style>
+</head>
+<body>
+<main>
+    <header>
+        <h1>Детектор апельсинов</h1>
+        <p>Загрузите фотографии, чтобы найти апельсины и измерить их ширину и высоту в пикселях.</p>
+    </header>
+    <form>
+        <div class="upload">
+        <div class="drop" id="drop">
+            <strong>Перетащите фотографии сюда</strong>
+            <p>Можно загрузить несколько файлов JPG или PNG</p>
+            <input id="photos" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png" multiple hidden>
+            <button type="button" class="choose" id="choose">Выбрать фотографии</button>
+        </div>
+        <p id="queue" role="status" hidden></p>
+        <ul class="previews" id="previews" aria-label="Выбранные фотографии"></ul>
+        </div>
+        <div class="settings">
+            <label for="confidence">Порог уверенности <output id="threshold" for="confidence">0,09</output></label>
+            <input id="confidence" type="range" min="0.01" max="1" step="0.01" value="0.09">
+            <details class="calibration">
+                <summary>Уточнить оценку расстояния</summary>
+                <p>По умолчанию расстояние оценивается по диаметру 75 мм и углу обзора 65° по длинной стороне кадра. Для уточнения сначала обработайте контрольное фото и возьмите из результата видимый диаметр. Используйте ту же камеру, зум и разрешение. Метод предполагает, что плоды одного размера.</p>
+                <label for="reference-distance">Расстояние на контрольном фото, см</label>
+                <input id="reference-distance" type="number" min="0.1" step="any" placeholder="Например, 50">
+                <label for="reference-diameter">Видимый диаметр на контрольном фото, px</label>
+                <input id="reference-diameter" type="number" min="1" step="any" placeholder="Например, 240">
+            </details>
+            <button class="submit" type="submit" disabled>Найти апельсины</button>
+        </div>
+    </form>
+    <p id="status" role="status"></p>
+    <section id="result-section" hidden>
+        <h2>Результаты</h2>
+        <div id="results"></div>
+    </section>
+</main>
+<dialog class="viewer" id="viewer" aria-labelledby="viewer-title">
+    <div class="viewer-bar">
+        <span id="viewer-title"></span>
+        <button type="button" id="close-viewer" aria-label="Закрыть просмотр">×</button>
+    </div>
+    <img id="viewer-image" alt="">
+</dialog>
+<script>
+    const form = document.querySelector('form');
+    const drop = document.querySelector('#drop');
+    const picker = document.querySelector('#photos');
+    const choose = document.querySelector('#choose');
+    const queue = document.querySelector('#queue');
+    const previews = document.querySelector('#previews');
+    const confidence = document.querySelector('#confidence');
+    const threshold = document.querySelector('#threshold');
+    const referenceDistance = document.querySelector('#reference-distance');
+    const referenceDiameter = document.querySelector('#reference-diameter');
+    const integer = new Intl.NumberFormat('ru-RU', {maximumFractionDigits: 0});
+    const submit = form.querySelector('[type=submit]');
+    const status = document.querySelector('#status');
+    const results = document.querySelector('#results');
+    const resultSection = document.querySelector('#result-section');
+    const viewer = document.querySelector('#viewer');
+    const viewerImage = document.querySelector('#viewer-image');
+    const viewerTitle = document.querySelector('#viewer-title');
+    document.querySelector('#close-viewer').addEventListener('click', () => viewer.close());
+    viewer.addEventListener('click', event => { if (event.target === viewer) viewer.close(); });
+    viewer.addEventListener('close', () => viewerImage.removeAttribute('src'));
+    let files = [];
+    let busy = false;
+
+    choose.addEventListener('click', () => picker.click());
+    picker.addEventListener('change', () => {
+        selectFiles(picker.files);
+        picker.value = '';
+    });
+    confidence.addEventListener('input', () => {
+        threshold.value = Number(confidence.value).toFixed(2).replace('.', ',');
+    });
+
+    function updateQueue(message = '') {
+        submit.disabled = busy || files.length === 0;
+        queue.hidden = !files.length && !message;
+        const count = files.length ? 'Выбрано фото: ' + files.length : '';
+        queue.textContent = [count, message].filter(Boolean).join('. ');
+    }
+
+    function selectFiles(incoming) {
+        if (busy) return;
+        let rejected = 0;
+        for (const file of incoming) {
+            if (!/\.(jpe?g|png)$/i.test(file.name)
+                    && !['image/jpeg', 'image/png'].includes(file.type)) {
+                rejected += 1;
+                continue;
+            }
+            const key = JSON.stringify([file.name, file.size, file.lastModified]);
+            if (files.some(entry => entry.key === key)) continue;
+
+            const url = URL.createObjectURL(file);
+            const entry = {file, key, url};
+            const item = document.createElement('li');
+            const image = document.createElement('img');
+            const name = document.createElement('span');
+            const remove = document.createElement('button');
+            item.className = 'preview';
+            image.src = url;
+            image.alt = '';
+            image.loading = 'lazy';
+            name.textContent = name.title = file.name;
+            remove.type = 'button';
+            remove.className = 'remove';
+            remove.textContent = '×';
+            remove.setAttribute('aria-label', 'Убрать ' + file.name);
+            remove.addEventListener('click', () => {
+                if (busy) return;
+                const next = item.nextElementSibling || item.previousElementSibling;
+                files = files.filter(candidate => candidate !== entry);
+                item.remove();
+                URL.revokeObjectURL(url);
+                updateQueue();
+                (next?.querySelector('button') || choose).focus();
+            });
+            item.append(image, name, remove);
+            previews.append(item);
+            files.push(entry);
+        }
+        updateQueue(rejected ? 'Пропущено файлов другого формата: ' + rejected : '');
+    }
+
+    document.addEventListener('dragover', event => {
+        if (event.dataTransfer.types.includes('Files')) event.preventDefault();
+    });
+    document.addEventListener('drop', event => {
+        if (event.dataTransfer.types.includes('Files')) event.preventDefault();
+    });
+    drop.addEventListener('dragover', event => {
+        event.preventDefault();
+        event.dataTransfer.dropEffect = busy ? 'none' : 'copy';
+        if (!busy) drop.classList.add('active');
+    });
+    drop.addEventListener('dragleave', event => {
+        if (!drop.contains(event.relatedTarget)) drop.classList.remove('active');
+    });
+    drop.addEventListener('drop', event => {
+        event.preventDefault();
+        drop.classList.remove('active');
+        selectFiles(event.dataTransfer.files);
+    });
+
+    async function appendResult(file, data, error, calibration) {
+        const card = document.createElement('article');
+        const details = document.createElement('div');
+        const heading = document.createElement('h3');
+        const message = document.createElement('p');
+        details.className = 'details';
+        heading.textContent = file.name;
+        if (error) {
+            message.className = 'error';
+            message.textContent = error;
+        } else {
+            message.textContent = data.count ? 'Найдено апельсинов: ' + data.count : 'Апельсины не найдены';
+        }
+        details.append(heading, message);
+        if (!error) {
+            const image = new Image();
+            image.src = 'data:image/jpeg;base64,' + data.image;
+            image.alt = 'Результат детектирования на фото ' + file.name;
+            if (data.detections.length) {
+                await image.decode();
+                const canvas = document.createElement('canvas');
+                canvas.width = image.naturalWidth;
+                canvas.height = image.naturalHeight;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(image, 0, 0);
+
+                const longSide = Math.max(canvas.width, canvas.height);
+                const focalPixels = longSide / (2 * Math.tan(65 * Math.PI / 360));
+                const distanceScale = calibration ? calibration.distance * calibration.diameter : 7.5 * focalPixels;
+                const fontSize = Math.max(12, Math.round(longSide / 55));
+                ctx.font = '600 ' + fontSize + 'px sans-serif';
+                ctx.textBaseline = 'middle';
+                const measurements = document.createElement('ol');
+                measurements.setAttribute('aria-label', 'Измерения апельсинов');
+                for (const detection of data.detections) {
+                    const diameter = (detection.width_px + detection.height_px) / 2;
+                    const distance = distanceScale / diameter;
+                    const line = document.createElement('li');
+                    line.textContent = 'Диаметр ≈ ' + integer.format(diameter) + ' px';
+                    if (diameter > 0 && Number.isFinite(distance)) {
+                        const label = '≈ ' + integer.format(distance) + ' см';
+                        line.textContent += ', расстояние ' + label;
+                        const [left, , , bottom] = detection.box_xyxy_px;
+                        const labelWidth = Math.ceil(ctx.measureText(label).width) + 10;
+                        const labelHeight = fontSize + 6;
+                        const x = Math.max(0, Math.min(left, canvas.width - labelWidth));
+                        const y = bottom + labelHeight <= canvas.height
+                            ? bottom : Math.max(0, bottom - labelHeight);
+                        ctx.fillStyle = '#171717';
+                        ctx.fillRect(x, y, labelWidth, labelHeight);
+                        ctx.fillStyle = '#fff';
+                        ctx.fillText(label, x + 5, y + labelHeight / 2);
+                    }
+                    measurements.append(line);
+                }
+                details.append(measurements);
+                image.src = canvas.toDataURL('image/jpeg', 0.92);
+            }
+            const open = document.createElement('button');
+            open.type = 'button';
+            open.className = 'open-image';
+            open.setAttribute('aria-label', 'Увеличить фото ' + file.name);
+            open.append(image);
+            open.addEventListener('click', () => {
+                viewerTitle.textContent = file.name;
+                viewerImage.src = image.src;
+                viewerImage.alt = image.alt;
+                viewer.showModal();
+            });
+            card.append(open);
+        }
+        results.append(card);
+    }
+
+    form.addEventListener('submit', async event => {
+        event.preventDefault();
+        if (busy || !files.length) return;
+        const hasCalibration = referenceDistance.value !== '' || referenceDiameter.value !== '';
+        if (hasCalibration && (!referenceDistance.value || !referenceDiameter.value)) {
+            status.textContent = 'Для оценки расстояния заполните оба поля контрольного снимка.';
+            (referenceDistance.value ? referenceDiameter : referenceDistance).focus();
+            return;
+        }
+        const calibration = hasCalibration
+            ? {distance: referenceDistance.valueAsNumber, diameter: referenceDiameter.valueAsNumber}
+            : null;
+        busy = true;
+        submit.disabled = choose.disabled = confidence.disabled = true;
+        previews.querySelectorAll('button').forEach(button => { button.disabled = true; });
+        results.replaceChildren();
+        resultSection.hidden = false;
+        const url = '/detect?confidence=' + encodeURIComponent(confidence.value);
+        let failures = 0;
+        try {
+            for (const [index, {file}] of files.entries()) {
+                status.textContent = 'Обрабатывается фото ' + (index + 1) + ' из ' + files.length + '…';
+                try {
+                    const response = await fetch(url, {
+                        method: 'POST', headers: {'Content-Type': 'application/octet-stream'}, body: file
+                    });
+                    if (!response.ok) {
+                        const payload = await response.json().catch(() => null);
+                        throw new Error(typeof payload?.detail === 'string' ? payload.detail : 'Ошибка обработки фото.');
+                    }
+                    await appendResult(file, await response.json(), null, calibration);
+                } catch (error) {
+                    failures += 1;
+                    await appendResult(file, null, error.message || 'Ошибка обработки фото.');
+                }
+            }
+            status.textContent = 'Обработано фото: ' + (files.length - failures) + ' из ' + files.length
+                + (failures ? '. Ошибок: ' + failures : '.');
+        } finally {
+            busy = false;
+            choose.disabled = confidence.disabled = false;
+            previews.querySelectorAll('button').forEach(button => { button.disabled = false; });
+            updateQueue();
+        }
+    });
+</script>
+</body>
+</html>

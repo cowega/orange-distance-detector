@@ -1,0 +1,15 @@
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.cache
+runs/
+Ultralytics/
+*.log
+.env*
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.doc*
+*.pdf
